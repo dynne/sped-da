@@ -1000,7 +1000,16 @@ class Dacte extends DaCommon
             'message' => [],
             'submessage' => ''
         ];
-        if (!isset($this->cteProc)) {
+        if (!isset($this->cteProc) && $this->tpEmis == 2) {
+            // contingência off-line (NT 2026.004): o DACTE vale antes da autorização
+            if ($this->getTagValue($this->ide, "tpAmb") == '2' && $this->preVisualizar == '0') {
+                $resp['status'] = false;
+                $resp['message'][] = "CTe EMITIDO EM HOMOLOGAÇÃO";
+            } elseif ($this->preVisualizar == '1') {
+                $resp['status'] = false;
+                $resp['message'][] = "PRÉ-VISUALIZAÇÃO";
+            }
+        } elseif (!isset($this->cteProc)) {
             $resp['status'] = false;
             $resp['message'][] = 'CTe NÃO PROTOCOLADO';
         } else {
@@ -3703,7 +3712,9 @@ class Dacte extends DaCommon
         $texto = '';
         switch ($this->tpEmis) {
             case 2:
-                $texto = 'CONTINGÊNCIA FS' . $dhCont . $xJust;
+                $dh = $this->getTagValue($this->ide, 'dhCont');
+                $texto = 'EMITIDO EM CONTINGÊNCIA OFF-LINE'
+                    . ($dh === '' ? '' : ' em ' . (new \DateTimeImmutable($dh))->format('d/m/Y H:i:s')) . ' ' . $xJust;
                 break;
             case 3:
                 $texto = 'CONTINGÊNCIA SCAN' . $dhCont . $xJust;
